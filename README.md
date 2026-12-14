@@ -1,4 +1,4 @@
-# 叠号（Multi-Agent Account Manager）
+# 叠号（Multi-Agent Account Manager） 魔改 只保留Muse 自用
 
 **简体中文** | [English](README.en.md)
 
