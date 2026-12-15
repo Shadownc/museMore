@@ -20,12 +20,27 @@ jobs:
           persist-credentials: false
 
       - name: Fetch upstream
-        run: git remote add upstream https://github.com/ldjx7/multi-agent-account-manager.git && git fetch upstream main
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git remote remove upstream 2>/dev/null || true
+          git remote add upstream https://github.com/ldjx7/multi-agent-account-manager.git
+          git fetch --no-tags upstream main
 
       - name: Merge upstream main
         run: |
           git checkout -B upstream-sync
-          git merge --no-edit -X ours upstream/main
+          set +e
+          git merge --no-edit upstream/main
+          merge_status=$?
+          set -e
+          if [ "$merge_status" -ne 0 ]; then
+            echo "Upstream merge has conflicts; preserving the fork's files."
+            git diff --name-only --diff-filter=U -z | xargs -0 -r git checkout --ours --
+            git diff --name-only --diff-filter=U -z | xargs -0 -r git add --
+            git add -A
+            git commit -m "chore: resolve upstream sync conflicts in favor of Muse customization"
+          fi
 
       - name: Open sync pull request
         id: pull_request
@@ -44,6 +59,7 @@ jobs:
 
       - name: Enable automatic merge
         if: steps.pull_request.outputs.pull-request-number != ''
+        continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh pr merge "${{ steps.pull_request.outputs.pull-request-number }}" --squash --auto
