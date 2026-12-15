@@ -29,7 +29,6 @@ jobs:
 
       - name: Merge upstream main
         run: |
-          git checkout -B upstream-sync
           set +e
           git merge --no-edit --allow-unrelated-histories -X ours upstream/main
           merge_status=$?
@@ -53,6 +52,7 @@ jobs:
         with:
           token: ${{ github.token }}
           branch: automation/upstream-sync
+          base: ${{ github.event.repository.default_branch }}
           delete-branch: true
           title: "Sync upstream multi-agent-account-manager"
           commit-message: "chore: merge upstream changes"
