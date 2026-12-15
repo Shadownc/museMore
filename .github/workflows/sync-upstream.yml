@@ -31,7 +31,7 @@ jobs:
         run: |
           git checkout -B upstream-sync
           set +e
-          git merge --no-edit upstream/main
+          git merge --no-edit --allow-unrelated-histories -X ours upstream/main
           merge_status=$?
           set -e
           if [ "$merge_status" -ne 0 ]; then
@@ -39,7 +39,12 @@ jobs:
             git diff --name-only --diff-filter=U -z | xargs -0 -r git checkout --ours --
             git diff --name-only --diff-filter=U -z | xargs -0 -r git add --
             git add -A
-            git commit -m "chore: resolve upstream sync conflicts in favor of Muse customization"
+            if ! git diff --cached --quiet; then
+              git commit -m "chore: resolve upstream sync conflicts in favor of Muse customization"
+            else
+              git merge --abort || true
+              echo "No upstream changes to apply."
+            fi
           fi
 
       - name: Open sync pull request
