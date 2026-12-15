@@ -7,7 +7,6 @@ on:
 
 permissions:
   contents: write
-  pull-requests: write
 
 jobs:
   sync:
@@ -18,9 +17,13 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+          ref: ${{ github.event.repository.default_branch }}
 
       - name: Fetch upstream
         run: |
+          branch="${{ github.event.repository.default_branch }}"
+          git fetch --no-tags origin "$branch"
+          git checkout -B "$branch" "origin/$branch"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git remote remove upstream 2>/dev/null || true
@@ -46,25 +49,10 @@ jobs:
             fi
           fi
 
-      - name: Open sync pull request
-        id: pull_request
-        uses: peter-evans/create-pull-request@v7
-        with:
-          token: ${{ github.token }}
-          branch: automation/upstream-sync
-          base: ${{ github.event.repository.default_branch }}
-          delete-branch: true
-          title: "Sync upstream multi-agent-account-manager"
-          commit-message: "chore: merge upstream changes"
-          body: |
-            Automated merge of `ldjx7/multi-agent-account-manager` `main` into this Muse-customized fork.
-
-            Conflicting local customizations are kept automatically; non-conflicting upstream changes are imported.
-          labels: upstream-sync
-
-      - name: Enable automatic merge
-        if: steps.pull_request.outputs.pull-request-number != ''
-        continue-on-error: true
+      - name: Push synchronized branch
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh pr merge "${{ steps.pull_request.outputs.pull-request-number }}" --squash --auto
+        run: |
+          branch="${{ github.event.repository.default_branch }}"
+          git remote set-url origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git push origin "HEAD:$branch"
