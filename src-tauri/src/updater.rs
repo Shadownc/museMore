@@ -6,12 +6,29 @@ use tauri::AppHandle;
 use tauri::Emitter;
 use url::Url;
 
-const LATEST_MANIFEST_URL: &str =
-  "https://github.com/ldjx7/multi-agent-account-manager/releases/latest/download/latest.json";
-const GITHUB_LATEST_API_URL: &str =
-  "https://api.github.com/repos/ldjx7/multi-agent-account-manager/releases/latest";
-const RELEASES_PAGE_URL: &str =
-  "https://github.com/ldjx7/multi-agent-account-manager/releases";
+const DEFAULT_UPDATE_REPOSITORY: &str = "ldjx7/multi-agent-account-manager";
+
+fn update_repository() -> &'static str {
+  option_env!("MUSE_UPDATE_REPOSITORY").unwrap_or(DEFAULT_UPDATE_REPOSITORY)
+}
+
+fn latest_manifest_url() -> String {
+  format!(
+    "https://github.com/{}/releases/latest/download/latest.json",
+    update_repository()
+  )
+}
+
+fn github_latest_api_url() -> String {
+  format!(
+    "https://api.github.com/repos/{}/releases/latest",
+    update_repository()
+  )
+}
+
+fn releases_page_url() -> String {
+  format!("https://github.com/{}/releases", update_repository())
+}
 
 static UPDATE_IN_FLIGHT: AtomicBool = AtomicBool::new(false);
 
@@ -330,8 +347,10 @@ pub async fn check_for_updates(app: &AppHandle) -> Result<UpdateCheckResult, Str
   let platform_key = crate::platform::current_platform_name();
   let user_agent = format!("multi-agent-account-manager/{current_version}");
 
+  let manifest_url = latest_manifest_url();
+  let releases_url = releases_page_url();
   if let Ok((200..=299, body)) =
-    fetch_text_with_status(app, LATEST_MANIFEST_URL, &user_agent, Some("application/json")).await
+    fetch_text_with_status(app, &manifest_url, &user_agent, Some("application/json")).await
   {
     if let Ok(manifest) = serde_json::from_str::<LatestManifest>(&body) {
       let latest_version = clean_version(&manifest.version).to_string();
@@ -353,14 +372,15 @@ pub async fn check_for_updates(app: &AppHandle) -> Result<UpdateCheckResult, Str
         size: asset.and_then(|a| a.size),
         release_page_url: manifest
           .release_page_url
-          .unwrap_or_else(|| RELEASES_PAGE_URL.to_string()),
+          .unwrap_or_else(|| releases_url.clone()),
       });
     }
   }
 
+  let api_url = github_latest_api_url();
   let (status, body) = fetch_text_with_status(
     app,
-    GITHUB_LATEST_API_URL,
+    &api_url,
     &user_agent,
     Some("application/vnd.github+json"),
   )
@@ -377,7 +397,7 @@ pub async fn check_for_updates(app: &AppHandle) -> Result<UpdateCheckResult, Str
       sha256: None,
       filename: None,
       size: None,
-      release_page_url: RELEASES_PAGE_URL.to_string(),
+      release_page_url: releases_url.clone(),
     });
   }
 
@@ -407,7 +427,7 @@ pub async fn check_for_updates(app: &AppHandle) -> Result<UpdateCheckResult, Str
     size: asset.map(|a| a.size),
     release_page_url: release
       .html_url
-      .unwrap_or_else(|| RELEASES_PAGE_URL.to_string()),
+      .unwrap_or(releases_url),
   })
 }
 

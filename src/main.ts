@@ -2,6 +2,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { escapeHtml, getLanguage, setLanguage, t, tBackend, tHtml } from "./i18n";
+import { isProviderVisible, productConfig } from "./productConfig";
 
 function localizeProviderName(prov: Pick<ProviderInfo, "name"> | null | undefined): string {
   const raw = prov?.name ?? "";
@@ -3128,7 +3129,7 @@ function renderDesktopPaneToggleGroup(): string {
 
 function renderDesktopQuickMenu(state: ManagerSnapshot): string {
   if (!desktopQuickMenuOpen) return "";
-  const enabledProviders = state.providers.filter((p) => p.enabled && p.id === "muse");
+  const enabledProviders = state.providers.filter((p) => p.enabled && isProviderVisible(p.id));
   return `
     <div id="desktop-quick-backdrop" class="wx-plus-backdrop"></div>
     <div class="wx-plus-menu" role="menu">
@@ -3200,7 +3201,7 @@ function buildDefaultChatPlatformFilterPills(state: ManagerSnapshot): ChatFilter
     else byProvider.set(acc.providerId, [acc]);
   }
   for (const prov of state.providers) {
-    if (prov.id !== "muse") continue;
+    if (!isProviderVisible(prov.id)) continue;
     if (!prov.enabled) continue;
     const accs = byProvider.get(prov.id) ?? [];
     if (prov.isCustom && accs.length === 0) continue;
@@ -5680,7 +5681,7 @@ async function callCommand(
 
 function currentProvider(state: ManagerSnapshot): ProviderInfo {
   return (
-    state.providers.find((p) => p.id === "muse") ??
+    (productConfig.museOnly ? state.providers.find((p) => p.id === "muse") : state.providers.find((p) => p.id === state.selectedProviderId)) ??
     state.providers[0]
   );
 }
@@ -6874,7 +6875,7 @@ function renderModal(state: ManagerSnapshot, provider: ProviderInfo): string {
     const ineligibleCount = state.accounts.length + extAgents.length - eligibleCount;
 
     const providerGroupsHtml = state.providers
-      .filter((p) => p.enabled && p.id === "muse")
+      .filter((p) => p.enabled && isProviderVisible(p.id))
       .map((p) => {
         const accs = state.accounts.filter((a) => {
           if (a.providerId !== p.id) return false;

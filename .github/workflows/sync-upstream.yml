@@ -1,0 +1,49 @@
+name: Sync upstream changes
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 3 * * *"
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  sync:
+    name: Merge upstream updates
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Fetch upstream
+        run: git remote add upstream https://github.com/ldjx7/multi-agent-account-manager.git && git fetch upstream main
+
+      - name: Merge upstream main
+        run: |
+          git checkout -B upstream-sync
+          git merge --no-edit -X ours upstream/main
+
+      - name: Open sync pull request
+        id: pull_request
+        uses: peter-evans/create-pull-request@v7
+        with:
+          token: ${{ github.token }}
+          branch: automation/upstream-sync
+          delete-branch: true
+          title: "Sync upstream multi-agent-account-manager"
+          commit-message: "chore: merge upstream changes"
+          body: |
+            Automated merge of `ldjx7/multi-agent-account-manager` `main` into this Muse-customized fork.
+
+            Conflicting local customizations are kept automatically; non-conflicting upstream changes are imported.
+          labels: upstream-sync
+
+      - name: Enable automatic merge
+        if: steps.pull_request.outputs.pull-request-number != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh pr merge "${{ steps.pull_request.outputs.pull-request-number }}" --squash --auto
