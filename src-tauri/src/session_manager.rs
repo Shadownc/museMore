@@ -23774,6 +23774,10 @@ impl SessionManager {
 
       match popup_builder.build() {
         Ok(popup_window) => {
+          if let Some(main_window) = app_for_popup.get_window("main") {
+            let theme = main_window.theme().ok().flatten();
+            let _ = popup_window.set_theme(theme);
+          }
           let mgr_slot = Arc::clone(&mgr_for_popup);
           let app_slot = app_for_popup.clone();
           let key_slot = key_for_popup.clone();
