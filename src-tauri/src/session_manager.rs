@@ -5942,6 +5942,7 @@ pub struct AiReplyNotificationPayload {
 pub struct SessionManager {
   current_seq: Arc<AtomicU64>,
   active_view_id: Arc<AtomicU64>,
+  effective_dark_theme: AtomicBool,
   view_counter: AtomicU64,
   last_sync_timestamp: AtomicU64,
   minimize_to_tray: AtomicBool,
@@ -6044,6 +6045,7 @@ impl SessionManager {
     Self {
       current_seq: Arc::new(AtomicU64::new(1)),
       active_view_id: Arc::new(AtomicU64::new(0)),
+      effective_dark_theme: AtomicBool::new(false),
       view_counter: AtomicU64::new(1),
       last_sync_timestamp: AtomicU64::new(0),
       minimize_to_tray: AtomicBool::new(initial_minimize),
@@ -22271,7 +22273,9 @@ impl SessionManager {
     mode: &str,
     effective_dark: bool,
   ) -> Result<(), String> {
-    let _ = effective_dark;
+    self
+      .effective_dark_theme
+      .store(effective_dark, Ordering::SeqCst);
     #[cfg(desktop)]
     {
       let theme = match mode.trim() {
@@ -23774,10 +23778,15 @@ impl SessionManager {
 
       match popup_builder.build() {
         Ok(popup_window) => {
-          if let Some(main_window) = app_for_popup.get_window("main") {
-            let theme = main_window.theme().ok();
-            let _ = popup_window.set_theme(theme);
-          }
+          let theme = if mgr_for_popup
+            .effective_dark_theme
+            .load(Ordering::SeqCst)
+          {
+            Some(tauri::Theme::Dark)
+          } else {
+            Some(tauri::Theme::Light)
+          };
+          let _ = popup_window.set_theme(theme);
           let mgr_slot = Arc::clone(&mgr_for_popup);
           let app_slot = app_for_popup.clone();
           let key_slot = key_for_popup.clone();
