@@ -22279,8 +22279,8 @@ impl SessionManager {
         "dark" => Some(tauri::Theme::Dark),
         _ => None,
       };
-      if let Some(main_win) = app.get_window("main") {
-        let _ = main_win.set_theme(theme);
+      for window in app.webview_windows().values() {
+        let _ = window.set_theme(theme);
       }
     }
     #[cfg(not(desktop))]
