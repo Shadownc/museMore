@@ -23676,6 +23676,14 @@ impl SessionManager {
       let key_popup_nav = key_for_popup.clone();
 
       let popup_title = Self::format_popup_title(&url);
+      let popup_theme = if mgr_for_popup
+        .effective_dark_theme
+        .load(Ordering::SeqCst)
+      {
+        Some(tauri::Theme::Dark)
+      } else {
+        Some(tauri::Theme::Light)
+      };
 
       let popup_mgr_dl = Arc::clone(&mgr_for_popup_dl);
       let popup_app_dl = app_for_popup_dl.clone();
@@ -23688,6 +23696,7 @@ impl SessionManager {
         tauri::WebviewUrl::External("about:blank".parse().expect("valid blank url")),
       )
       .disable_drag_drop_handler()
+      .theme(popup_theme)
       .window_features(features)
       .initialization_script(LOGIN_CAPTURE_INIT_JS.replace(
         "__MAAM_AUTO_APPROVE_WATCHER__",
@@ -23778,15 +23787,6 @@ impl SessionManager {
 
       match popup_builder.build() {
         Ok(popup_window) => {
-          let theme = if mgr_for_popup
-            .effective_dark_theme
-            .load(Ordering::SeqCst)
-          {
-            Some(tauri::Theme::Dark)
-          } else {
-            Some(tauri::Theme::Light)
-          };
-          let _ = popup_window.set_theme(theme);
           let mgr_slot = Arc::clone(&mgr_for_popup);
           let app_slot = app_for_popup.clone();
           let key_slot = key_for_popup.clone();
