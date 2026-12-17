@@ -23710,14 +23710,14 @@ impl SessionManager {
       )
       .disable_drag_drop_handler()
       .theme(popup_theme)
-      .background_color(Some(if mgr_for_popup
+      .background_color(if mgr_for_popup
         .effective_dark_theme
         .load(Ordering::SeqCst)
       {
         tauri::webview::Color(24, 24, 24, 255)
       } else {
         tauri::webview::Color(255, 255, 255, 255)
-      }))
+      })
       .window_features(features)
       .initialization_script(LOGIN_CAPTURE_INIT_JS.replace(
         "__MAAM_AUTO_APPROVE_WATCHER__",
