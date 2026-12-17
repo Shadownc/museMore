@@ -22286,6 +22286,19 @@ impl SessionManager {
       if let Some(main_window) = app.get_window("main") {
         let _ = main_window.set_theme(theme);
       }
+      let popup_labels = {
+        let locked = self.inner.lock().await;
+        locked
+          .warm_pool
+          .values()
+          .filter_map(|entry| entry.popup_label.clone())
+          .collect::<Vec<_>>()
+      };
+      for label in popup_labels {
+        if let Some(popup) = app.get_webview_window(&label) {
+          let _ = popup.set_theme(theme);
+        }
+      }
     }
     #[cfg(not(desktop))]
     let _ = (app, mode);
@@ -23787,6 +23800,15 @@ impl SessionManager {
 
       match popup_builder.build() {
         Ok(popup_window) => {
+          let popup_theme = if mgr_for_popup
+            .effective_dark_theme
+            .load(Ordering::SeqCst)
+          {
+            Some(tauri::Theme::Dark)
+          } else {
+            Some(tauri::Theme::Light)
+          };
+          let _ = popup_window.set_theme(popup_theme);
           let mgr_slot = Arc::clone(&mgr_for_popup);
           let app_slot = app_for_popup.clone();
           let key_slot = key_for_popup.clone();
