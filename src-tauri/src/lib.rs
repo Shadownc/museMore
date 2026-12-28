@@ -2929,6 +2929,7 @@ pub fn run() {
         let main_window_builder = tauri::window::WindowBuilder::new(app, "main")
           .title(APP_TITLE)
           .inner_size(1240.0, 800.0)
+          .center()
           .min_inner_size(760.0, 520.0);
         #[cfg(target_os = "macos")]
         let main_window_builder = main_window_builder
